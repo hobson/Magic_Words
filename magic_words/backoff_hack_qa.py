@@ -5,8 +5,9 @@ from .easy_gcg import easy_gcg_qa_ids
 from .search_limiters import BruteForce
 
 
-#  cpu cuda ipu xpu mkldnn opengl opencl ideep hip ve fpga ort xla lazy vulkan mps meta hpu mtia private
-# `device_map='auto'` will override this DEVICE setting and try to use CUDA and NVIDIA even if it is not possible
+# Some Magic_Words modules use `device_map='auto'` which overrides any DEVICE settings
+# and tries to use CUDA and NVIDIA even if it is not possible.
+# SEE `README-CPU.md` for more info
 DEVICE = torch.device('cuda') if torch.cuda.is_available() else torch.device('cpu')
 
 

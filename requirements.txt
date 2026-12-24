@@ -3,8 +3,9 @@ tqdm
 numpy
 matplotlib
 pandas
-# torch==2.2.2+cpu -f https://download.pytorch.org/whl/torch_stable.html
-# torchvision==0.17.2+cpu -f https://download.pytorch.org/whl/torch_stable.html
+torch
+# FOR CPU-only: pip install --upgrade torch==2.2.2+cpu -f https://download.pytorch.org/whl/torch_stable.html
+# FOR CPU-only (OPTIONALLY): pip install --upgrade torchvision==0.17.2+cpu -f https://download.pytorch.org/whl/torch_stable.html
 
 plotly
 seaborn
@@ -12,8 +13,8 @@ scikit-learn
 
 # HuggingFace Transformers
 transformers
-# einops
-# accelerate
+einops
+accelerate
 # xformers
 # peft
 # auto-gptq

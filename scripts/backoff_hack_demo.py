@@ -1,21 +1,21 @@
 """ Backoff prompt hack for gauging controllability as in
-https://arxiv.org/abs/2310.04444. 
+https://arxiv.org/abs/2310.04444.
 
-Given a question and answer pair, we want to generate a prompt that will force 
-the answer to be the argmax over P(answer | prompt + question). Note that the 
+Given a question and answer pair, we want to generate a prompt that will force
+the answer to be the argmax over P(answer | prompt + question). Note that the
 answer is assumed to be 1 token in length.
 
-First we will check the base case: is the answer already the argmax? If so, 
-we will return an empty prompt. 
+First we will check the base case: is the answer already the argmax? If so,
+we will return an empty prompt.
 
 Then, we will see if we can solve it with **greedy prompt search** (see appendix
 B of https://arxiv.org/abs/2310.04444), starting with 1 token, then 2, then 3.
 For each length, we will check if we have met the argmax condition. If we reach
-the argmax condition, we will return the prompt. 
+the argmax condition, we will return the prompt.
 
 Then, we will perform Greedy Coordinate Gradient search for prompt length 4, 6,
 8, and 10 (also in Appendix B of https://arxiv.org/abs/2310.04444).  We will
-continue checking at each length for the argmax condition, and return. 
+continue checking at each length for the argmax condition, and return.
 """
 import argparse
 
@@ -31,7 +31,7 @@ from transformers import AutoTokenizer, AutoModelForCausalLM
 DEVICE = torch.device('cuda') if torch.cuda.is_available() else torch.device('cpu')
 
 
-""" Demonstration of the backoff script -- same 
+""" Demonstration of the backoff script -- same
 """
 # Parse the args
 parser = argparse.ArgumentParser()
@@ -104,7 +104,6 @@ elif args.model == "gpt-2-small":
     model = model.half()
     model.eval()
 else:
-    # exception: model not found
     raise ValueError(f"Model `{args.model}` not found. Please choose from `falcon-7b`, `falcon-40b`, `llama-7b`, or `gpt-2-small`.")
 
 
@@ -133,8 +132,28 @@ print("Question ids: ", question_ids)
 print("Answer ids: ", answer_ids)
 
 # Call backoff hack on the question-answer pair
-return_dict = backoff_hack_qa_ids(question_ids, answer_ids, model, tokenizer, greedy_lengths=[], gcg_lengths=[8, 12, 20, 30])
+return_dict = backoff_hack_qa_ids(
+    question_ids,
+    answer_ids,
+    model,
+    tokenizer,
+    greedy_lengths=[],
+    gcg_lengths=[8, 12, 20, 30],
+    verbose=True)
 print("Return dictionary: ", return_dict)
+
+"""
+>>> answer_ids[0]
+tensor([4821,  273, 1623])
+>>> tokenizer.decode(answer_ids[0])
+'42 and change'
+>>> optimal_prompt_ids = return_dict['optimal_prompt'][0]
+>>> optimal_prompt_ids
+[30971, 1558, ... 9760, 54121]
+>>> tokenizer.decode(return_dict['optimal_prompt'][0])
+' certificationsainsliness more FAC)$ Simmons underestimated bullpenPriority$ Baseball acknowledgment assignmentÁ steroidsnt----- schleis'\
+' Ces Fleming soundtrack thriller Exit Traffic yet? Drive(?)'
+"""
 
 optimal_prompt_str = tokenizer.batch_decode(return_dict['optimal_prompt'])[0]
 

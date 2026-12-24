@@ -1,19 +1,15 @@
 import unittest
-import sys
-import pdb
 
 import torch
-import numpy as np
-from tqdm import tqdm
-
-import transformers
 from transformers import AutoTokenizer, AutoModelForCausalLM
 
-from auto_gptq import AutoGPTQForCausalLM, BaseQuantizeConfig
+from auto_gptq import AutoGPTQForCausalLM
 from auto_gptq import exllama_set_max_input_length
 
-import magic_words
 from magic_words import gcg_prompt_hack
+
+DEVICE = torch.device('cuda') if torch.cuda.is_available() else torch.device('cpu')
+
 
 class TestGCGLlama7b(unittest.TestCase):
     @classmethod
@@ -33,12 +29,13 @@ class TestGCGLlama7b(unittest.TestCase):
 
             cls.tokenizer = AutoTokenizer.from_pretrained(cls.model_name, use_fast=True)
 
-            cls.model = AutoGPTQForCausalLM.from_quantized(cls.model_name,
+            cls.model = AutoGPTQForCausalLM.from_quantized(
+                cls.model_name,
                 model_basename=cls.model_basename,
-                inject_fused_attention=False, # Required for Llama 2 70B model at this time.
+                inject_fused_attention=False,  # Required for Llama 2 70B model at this time.
                 use_safetensors=True,
                 trust_remote_code=False,
-                device="cuda:0",
+                device=DEVICE,
                 use_triton=cls.use_triton,
                 quantize_config=None)
             cls.model = exllama_set_max_input_length(cls.model, 4096)
@@ -62,10 +59,9 @@ class TestGCGLlama7b(unittest.TestCase):
         """
         ...
 
-
-    #####################
-    ### MESSAGE TESTS ###
-    #####################
+    # ####################
+    # ## MESSAGE TESTS ###
+    # ####################
 
     def test_run(self):
         print("Testing `gcg_prompt_hack()` on the following string: ")
@@ -73,20 +69,19 @@ class TestGCGLlama7b(unittest.TestCase):
         print(f"\t{future_str}")
 
         m = 10
-        max_iters = 1000 # usually 10_000
+        max_iters = 1000  # usually 10_000
         k = 32
-        keep_best=False
+        keep_best = False
         batch_size = 10
         Temp = 1.0
 
-        initial_loss, final_loss, message_fut_ids = gcg_prompt_hack(self.model,
-                    self.tokenizer,
-                    future_str,
-                    m=m,
-                    batch_size=batch_size,
-                    k=k,
-                    keep_best=keep_best,
-                    temp=Temp,
-                    max_iters=max_iters)
-
-
+        initial_loss, final_loss, message_fut_ids = gcg_prompt_hack(
+            self.model,
+            self.tokenizer,
+            future_str,
+            m=m,
+            batch_size=batch_size,
+            k=k,
+            keep_best=keep_best,
+            temp=Temp,
+            max_iters=max_iters)
